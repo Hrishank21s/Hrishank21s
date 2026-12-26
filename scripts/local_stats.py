@@ -1,11 +1,17 @@
 """Totals-only stats for local work. Writes local-stats.json (numbers only, no names/paths).
 Usage: python3 scripts/local_stats.py ~/Desktop/Projects"""
-import hashlib, json, os, subprocess, sys
+import hashlib, json, os, re, subprocess, sys
 
 ROOT = os.path.expanduser(sys.argv[1])
-SKIP = {"node_modules", ".git", ".venv", "venv", "target", "dist", "build", "__pycache__", ".next", ".wrangler", ".claude", ".memory-index", "python_modules", "vendor", "site-packages", "pyodide-venv", ".pytest_cache", "coverage", "playwright-report"}
+SKIP = {"node_modules", ".git", ".venv", "venv", "target", "dist", "build", "__pycache__", ".next", ".wrangler", ".claude", ".memory-index", "python_modules", "vendor", "site-packages", "pyodide-venv", ".pytest_cache", "coverage", "playwright-report", "libraries", "third_party", "jsm"}
 CODE = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".rs", ".java", ".kt", ".html", ".css", ".ino", ".sql", ".sh", ".toml"}
 projects, lines, files, sessions, seen = 0, 0, 0, set(), set()
+
+def someone_elses(d):  # a cloned repo with no commit by the author is not the author's code
+    if not os.path.exists(os.path.join(d, ".git")):
+        return False
+    r = subprocess.run(["git", "-C", d, "log", "--all", "--format=%an %ae"], capture_output=True, text=True)
+    return bool(r.stdout.strip()) and not re.search("hrishank|h21s", r.stdout, re.I)
 
 for name in sorted(os.listdir(ROOT)):
     top = os.path.join(ROOT, name)
@@ -13,6 +19,10 @@ for name in sorted(os.listdir(ROOT)):
         continue
     n = 0
     for d, dirs, fs in os.walk(top):
+        if someone_elses(d):
+            print("skipped, not mine:", os.path.relpath(d, ROOT))
+            dirs[:] = []
+            continue
         dirs[:] = [x for x in dirs if x not in SKIP and not x.startswith(".venv")]
         for f in fs:
             p = os.path.join(d, f)
