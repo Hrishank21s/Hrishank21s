@@ -38,10 +38,9 @@ priv_noncommit = max(0, (iss - tot["issues"]) + (prs - tot["prs"]) + (rev - tot[
 tot["commits"] -= min(priv_noncommit, tot["commits"])
 yr = gql(f'{{user(login:"{USER}"){{contributionsCollection{{contributionCalendar{{totalContributions}}}}}}}}')["contributionsCollection"]["contributionCalendar"]["totalContributions"]
 rows = [("Total Commits (public + private)", tot["commits"]), ("Pull Requests", max(prs, tot["prs"])),
-        ("Issues", max(iss, tot["issues"])), ("Code Reviews", max(rev, tot["reviews"])),
+        ("Issues", max(iss, tot["issues"])),
         ("Contributions (last 12 months)", yr),
-        ("Repositories", u["repositories"]["totalCount"]),
-        ("Stars Earned", sum(n["stargazerCount"] for n in u["repositories"]["nodes"]))]
+        ("Repositories", u["repositories"]["totalCount"])]
 if os.path.exists("local-stats.json"):  # written by scripts/local_stats.py on the author's Mac; numbers only
     L = json.load(open("local-stats.json"))
     rows += [("Local Projects", L["projects"]), ("Local Lines of Code (unique)", f'{L["lines"]:,}'),
